@@ -16,6 +16,7 @@ type Props = {
   edit?: (...commands: Edit[]) => void;
   select?: (id: string) => void;
   active?: string;
+  highlight?: string | null;
   snap?: boolean;
 };
 type Gesture = {
@@ -82,6 +83,7 @@ export function Canvas({
   edit,
   select,
   active,
+  highlight,
   snap = true,
 }: Props) {
   const artwork = slide.artwork ?? { x: 45, y: 0, width: 55, height: 100 };
@@ -201,7 +203,11 @@ export function Canvas({
       <div
         key={e.id}
         data-element={e.id}
-        className={role + (selected ? " active-element" : "")}
+        className={
+          role +
+          (selected ? " active-element" : "") +
+          (highlight === e.id ? " live-highlight" : "")
+        }
         style={{
           zIndex:
             e.kind === "artwork"

@@ -1092,3 +1092,8 @@ dialog.presenter {
     max-height: 220px;
   }
 }
+.canvas .live-highlight {
+  outline: 0.35cqw solid #ffac0f;
+  outline-offset: 0.65cqw;
+  border-radius: 0.4cqw;
+}
