@@ -10,7 +10,8 @@
     "postinstall": "cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/",
     "eval": "tsx --env-file-if-exists=.env.local evals/assistant.ts",
     "test": "tsx --test tests/*.test.ts",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "eval:voice": "node --env-file-if-exists=.env.local --import tsx scripts/voice-eval.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
