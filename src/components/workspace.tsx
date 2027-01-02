@@ -39,6 +39,8 @@ import { importImage } from "./images";
 import { Canvas } from "./slide";
 import Assistant from "./assistant";
 import Stage from "./stage";
+import Presenter from "./presenter";
+import { openAudience } from "@/lib/live";
 
 type Frame = { deck: Deck; index: number };
 const initial = { deck: sample, index: 0 };
@@ -49,14 +51,12 @@ export default function Workspace() {
   const [saved, save] = useState("Loading");
   const [notes, showNotes] = useState(true);
   const [stage, present] = useState<"show" | "practice" | null>(null);
+  const [live, setLive] = useState<{ audience: Window | null } | null>(null);
   const [report, reportBack] = useState("");
   const [panel, toggle] = useState(true);
   const { deck, index } = frame;
   const { slides } = deck;
   const slide = slides[index];
-  useEffect(() => {
-    queueMicrotask(() => {
-      if (window.matchMedia("(max-width: 1020px)").matches) toggle(false);
   const [selection, select] = useState<{ slideId: string; id: string } | null>(
     null,
   );
@@ -71,6 +71,9 @@ export default function Workspace() {
     (e) => selection?.slideId === slide.id && selection.id === e.id,
   );
   const choose = (id: string) => select({ slideId: slide.id, id });
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (window.matchMedia("(max-width: 1020px)").matches) toggle(false);
       try {
         const data =
           localStorage.getItem("podium-v2") ??
@@ -150,10 +153,10 @@ export default function Workspace() {
             }
           : { id, kind, box, height: 12, color: "#3159fb" },
     });
+    choose(id);
   }
   function insert(item: Slide) {
     const next = [...slides];
-    choose(id);
     next.splice(index + 1, 0, item);
     commit({ ...deck, slides: next }, index + 1);
   }
@@ -227,7 +230,7 @@ export default function Workspace() {
         <button
           className="primary"
           title="Present"
-          onClick={() => present("show")}
+          onClick={() => setLive({ audience: openAudience() })}
         >
           <Play fill="currentColor" />
           <span>Present</span>
@@ -601,6 +604,17 @@ export default function Workspace() {
           report={report}
         />
       </main>
+      {live && (
+        <Presenter
+          deck={deck}
+          start={index}
+          initialWindow={live.audience}
+          close={(i) => {
+            setLive(null);
+            go(i);
+          }}
+        />
+      )}
       {stage && (
         <Stage
           slides={slides}
