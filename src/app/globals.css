@@ -1115,6 +1115,27 @@ dialog.presenter {
 .presenter .voice-bar button {
   padding: 7px 11px;
 }
+@media (max-height: 780px) and (min-width: 851px) {
+  .live-next .canvas {
+    width: min(100%, 31vh);
+    margin: 8px auto 0;
+  }
+  .live-layout {
+    padding-top: 12px;
+  }
+  .live-side {
+    gap: 10px;
+  }
+  .live-card {
+    padding: 12px;
+  }
+  .live-ai {
+    gap: 8px;
+  }
+  .live-answer {
+    min-height: 44px;
+  }
+}
 @media (max-width: 850px) {
   .voice-bar {
     padding: 10px;
