@@ -93,3 +93,44 @@ test("spoken response uses only visible text from one slide", () => {
   assert.ok(!body.includes("A shifting landscape"));
   assert.equal(explanation({ ...slide, elements: [] }, task), null);
 });
+
+test("server negotiates SDP without exposing credentials or enabling automatic replies", async (t) => {
+  const { POST } = await import("../src/app/api/voice/route");
+  const previous = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "test-only";
+  t.after(() => {
+    if (previous === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previous;
+  });
+  const offer = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
+  const request = () =>
+    new Request("http://localhost/api/voice", {
+      method: "POST",
+      headers: {
+        "content-type": "application/sdp",
+        "content-length": String(offer.length),
+      },
+      body: offer,
+    });
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://api.openai.com/v1/realtime/calls");
+    assert.equal(
+      new Headers(init.headers).get("authorization"),
+      "Bearer test-only",
+    );
+    const form = init.body as FormData;
+    assert.equal(form.get("sdp"), offer);
+    const session = JSON.parse(String(form.get("session")));
+    assert.deepEqual(session.tools, toolDefinitions());
+    assert.ok(
+      session.tools.some((t: { name: string }) => t.name === "presentSlide"),
+    );
+    assert.equal(session.audio.input.transcription, undefined);
+    assert.equal(session.audio.input.turn_detection.create_response, false);
+    assert.equal(session.audio.input.turn_detection.type, "server_vad");
+    return new Response("test-sdp");
+  });
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "test-sdp");
+});
