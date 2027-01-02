@@ -61,7 +61,11 @@ export default function Audience() {
     >
       {frame?.slide && (
         <div>
-          <Canvas slide={{ ...frame.slide, notes: "" }} index={frame.index} />
+          <Canvas
+            slide={{ ...frame.slide, notes: "" }}
+            index={frame.index}
+            highlight={frame.highlight}
+          />
         </div>
       )}
     </div>

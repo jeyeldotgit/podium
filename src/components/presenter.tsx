@@ -28,7 +28,12 @@ export default function Presenter({
   close,
 }: Props) {
   const { slides } = deck;
-  const [index, go] = useState(start);
+  const [index, setIndex] = useState(start);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const go = useCallback((i: number) => {
+    setHighlight(null);
+    setIndex(i);
+  }, []);
   const [audience, setAudience] = useState(initialWindow);
   const [connected, connect] = useState(false);
   const [enabled, toggle] = useState(true);
@@ -38,13 +43,19 @@ export default function Presenter({
   const slide = slides[index],
     next = slides[index + 1];
   const step = useCallback(
-    (type: "next" | "previous") => go((i) => navigate(slides, i, { type })),
+    (type: "next" | "previous") => {
+      setHighlight(null);
+      setIndex((i) => navigate(slides, i, { type }));
+    },
     [slides],
   );
   const send = useCallback(() => {
     if (audience && !audience.closed)
-      audience.postMessage(audienceFrame(slide, index, blank), location.origin);
-  }, [audience, slide, index, blank]);
+      audience.postMessage(
+        audienceFrame(slide, index, blank, highlight),
+        location.origin,
+      );
+  }, [audience, slide, index, blank, highlight]);
   function end() {
     audience?.close();
     close(index);
@@ -177,7 +188,7 @@ export default function Presenter({
         <div className="live-primary">
           <div className="live-current">
             <div>
-              <Canvas slide={slide} index={index} />
+              <Canvas slide={slide} index={index} highlight={highlight} />
             </div>
           </div>
           <div className="live-controls live-line">
@@ -215,6 +226,11 @@ export default function Presenter({
               <ChevronRight />
             </button>
             <div className="spacer" />
+            {highlight && (
+              <button onClick={() => setHighlight(null)}>
+                Clear highlight
+              </button>
+            )}
             <button
               title="Toggle audience blackout (B)"
               aria-pressed={blank}
