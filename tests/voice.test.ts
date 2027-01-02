@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { explanation } from "../src/lib/voice";
 import { sample } from "../src/lib/deck";
 
 import {
@@ -80,4 +81,15 @@ test("live permissions reject edits, invalid targets and repeated tool calls", (
     ).delivery,
     { language: "Taglish", focus: "", count: 3 },
   );
+});
+test("spoken response uses only visible text from one slide", () => {
+  const slide = sample.slides[0];
+  const request = explanation(slide, task);
+  assert.equal(request?.conversation, "none");
+  assert.deepEqual(request?.output_modalities, ["audio"]);
+  const body = JSON.stringify(request);
+  assert.match(body, /Future of Work/);
+  assert.ok(!body.includes(slide.notes));
+  assert.ok(!body.includes("A shifting landscape"));
+  assert.equal(explanation({ ...slide, elements: [] }, task), null);
 });
