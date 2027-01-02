@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Markdown from "react-markdown";
 import { modes, type Mode, type Message, type Reply } from "@/agent/contracts";
-import type { Deck } from "@/lib/deck";
+import { titleOf, type Deck } from "@/lib/deck";
+import { Canvas } from "./slide";
 import { extract } from "@/lib/source";
 
 const prompts = {
@@ -55,7 +56,11 @@ export default function Assistant({
 }: Props) {
   const [mode, choose] = useState<Mode>("Learn");
   const [messages, log] = useState<Message[]>([]);
-  const [draft, offer] = useState<{ base: Deck; proposal: Deck } | null>(null);
+  const [draft, offer] = useState<{
+    base: Deck;
+    proposal: Deck;
+    editing?: boolean;
+  } | null>(null);
   const proposal = draft?.base === deck ? draft.proposal : null;
   const [input, type] = useState("");
   const [busy, wait] = useState(false);
@@ -96,7 +101,11 @@ export default function Assistant({
       const data: Reply & { error?: string } = await res.json();
       if (!res.ok) throw Error(data.error || "Request failed.");
       log([...history, { role: "assistant", content: data.answer }]);
-      offer(data.proposal ? { base: deck, proposal: data.proposal } : null);
+      offer(
+        data.proposal
+          ? { base: deck, proposal: data.proposal, editing: data.editing }
+          : null,
+      );
     } catch (e) {
       warn((e as Error).message);
       type(content);
@@ -215,13 +224,18 @@ export default function Assistant({
         )}
         {proposal && (
           <div className="proposal">
-            {proposal.slides.map((s, i) => (
-              <details key={i}>
-                <summary>{s.title}</summary>
-                {s.body}
-                <p>{s.notes}</p>
-              </details>
-            ))}
+            {proposal.slides.map((s, i) =>
+              draft?.editing &&
+              JSON.stringify(s) === JSON.stringify(deck.slides[i]) ? null : (
+                <details key={s.id} open={draft?.editing || i === index}>
+                  <summary>
+                    {i + 1}. {titleOf(s)}
+                  </summary>
+                  <Canvas slide={s} index={i} />
+                  <p>{s.notes}</p>
+                </details>
+              ),
+            )}
             <button
               className="primary"
               onClick={() => {
@@ -229,7 +243,9 @@ export default function Assistant({
                 offer(null);
               }}
             >
-              Replace deck · {proposal.slides.length} slides
+              {draft?.editing
+                ? "Apply edits"
+                : "Replace deck · " + proposal.slides.length + " slides"}
             </button>
           </div>
         )}

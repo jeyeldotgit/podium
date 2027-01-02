@@ -1,6 +1,6 @@
 import { evaluate, Laminar } from "@lmnr-ai/lmnr";
 import { runAgent } from "../src/agent/run";
-import { sample } from "../src/lib/deck";
+import { sample, titleOf } from "../src/lib/deck";
 import { modes, type Mode, type Reply } from "../src/agent/contracts";
 if (!process.env.LMNR_PROJECT_API_KEY || !process.env.OPENAI_API_KEY)
   throw Error("Set both Laminar and OpenAI keys before evaluating.");
@@ -33,7 +33,7 @@ async function main() {
         Number(
           target === "Create"
             ? output.proposal?.slides.length === sample.slides.length &&
-                output.proposal.slides[0].title !== sample.slides[0].title
+                titleOf(output.proposal.slides[0]) !== titleOf(sample.slides[0])
             : output.answer.split("?").length === 2,
         ),
     },

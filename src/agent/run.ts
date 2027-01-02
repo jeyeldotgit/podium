@@ -1,3 +1,4 @@
+import { applyEdits, fromTemplate } from "../lib/deck";
 import { generateText, Output } from "ai";
 import { openai } from "@ai-sdk/openai";
 import type { Reply } from "./contracts";
@@ -26,7 +27,15 @@ export async function runAgent(
         schema: createSchema,
       }),
     });
-    return result.output;
+    const { answer, proposal } = result.output;
+    if (!proposal) return { answer, proposal: null };
+    if ("edits" in proposal)
+      return {
+        answer,
+        proposal: applyEdits(data.deck, proposal.edits),
+        editing: true,
+      };
+    return { answer, proposal: fromTemplate(proposal) };
   }
   const result = await generateText({
     ...config,

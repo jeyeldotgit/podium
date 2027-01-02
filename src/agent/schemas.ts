@@ -1,25 +1,11 @@
 import { z } from "zod";
-import { modes } from "./contracts";
+import { agentModes } from "./contracts";
 
-const deck = z.object({
-  name: z.string().max(70),
-  slides: z
-    .array(
-      z.object({
-        title: z.string().max(60),
-        label: z.string().max(24),
-        body: z.string().max(160),
-        notes: z.string().max(1500),
-        art: z.number().int().min(0).max(3),
-      }),
-    )
-    .min(1)
-    .max(20),
-});
+import { deckSchema, agentEditSchema, templateSchema } from "../lib/deck";
 export const requestSchema = z
   .object({
-    mode: z.enum(modes),
-    deck,
+    mode: z.enum(agentModes),
+    deck: deckSchema,
     index: z.number().int().nonnegative(),
     source: z.string().max(60000).optional(),
     report: z.string().max(3000),
@@ -40,4 +26,11 @@ export type RequestData = z.infer<typeof requestSchema>;
 
 const answer = z.string().min(1).max(4000);
 export const answerSchema = z.object({ answer });
-export const createSchema = answerSchema.extend({ proposal: deck.nullable() });
+export const createSchema = answerSchema.extend({
+  proposal: z
+    .union([
+      templateSchema,
+      z.object({ edits: z.array(agentEditSchema).min(1).max(100) }),
+    ])
+    .nullable(),
+});
