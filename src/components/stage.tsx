@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Mic, Square, X } from "lucide-react";
-import type { Slide } from "@/lib/deck";
+import { navigate, type Slide } from "@/lib/deck";
 import { Canvas } from "./slide";
 
 export default function Stage({
@@ -28,9 +28,10 @@ export default function Stage({
       if (e.key === "Escape") close();
       if (["ArrowRight", " "].includes(e.key)) {
         e.preventDefault();
-        go((i) => Math.min(slides.length - 1, i + 1));
+        go((i) => navigate(slides, i, { type: "next" }));
       }
-      if (e.key === "ArrowLeft") go((i) => Math.max(0, i - 1));
+      if (e.key === "ArrowLeft")
+        go((i) => navigate(slides, i, { type: "previous" }));
     }
     window.addEventListener("keydown", key);
     return () => {
@@ -39,7 +40,7 @@ export default function Stage({
       mounted.current = false;
       recorder.current?.stream.getTracks().forEach((t) => t.stop());
     };
-  }, [slides.length, close]);
+  }, [slides, close]);
   async function record() {
     try {
       if (!window.MediaRecorder) throw Error();
@@ -119,7 +120,7 @@ export default function Stage({
         <button
           title="Previous slide"
           disabled={!index}
-          onClick={() => go(index - 1)}
+          onClick={() => go(navigate(slides, index, { type: "previous" }))}
         >
           <ChevronLeft />
         </button>
@@ -127,7 +128,7 @@ export default function Stage({
         <button
           title="Next slide"
           disabled={index === slides.length - 1}
-          onClick={() => go(index + 1)}
+          onClick={() => go(navigate(slides, index, { type: "next" }))}
         >
           <ChevronRight />
         </button>

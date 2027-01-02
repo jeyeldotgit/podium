@@ -1,6 +1,12 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
+  ImagePlus,
+  Magnet,
+  BringToFront,
+  SendToBack,
+  Type,
+  Square,
   FilePlus2,
   ChevronLeft,
   ChevronRight,
@@ -18,7 +24,18 @@ import {
   Maximize2,
   CloudCheck,
 } from "lucide-react";
-import { blank, sample, type Slide, type Deck } from "@/lib/deck";
+import {
+  blank,
+  sample,
+  applyEdits,
+  restore,
+  navigate,
+  fonts,
+  type Edit,
+  type Slide,
+  type Deck,
+} from "@/lib/deck";
+import { importImage } from "./images";
 import { Canvas } from "./slide";
 import Assistant from "./assistant";
 import Stage from "./stage";
@@ -40,9 +57,25 @@ export default function Workspace() {
   useEffect(() => {
     queueMicrotask(() => {
       if (window.matchMedia("(max-width: 1020px)").matches) toggle(false);
+  const [selection, select] = useState<{ slideId: string; id: string } | null>(
+    null,
+  );
+  const selectedId = selection?.slideId === slide.id ? selection.id : undefined;
+  const part =
+    selectedId === "@folio"
+      ? "folio"
+      : selectedId === "@artwork" && slide.art !== 3
+        ? "artwork"
+        : null;
+  const active = slide.elements.find(
+    (e) => selection?.slideId === slide.id && selection.id === e.id,
+  );
+  const choose = (id: string) => select({ slideId: slide.id, id });
       try {
-        const data = localStorage.getItem("podium-v1");
-        if (data) set(JSON.parse(data));
+        const data =
+          localStorage.getItem("podium-v2") ??
+          localStorage.getItem("podium-v1");
+        if (data) set(restore(JSON.parse(data)));
         save("Saved in this browser");
       } catch {
         save("Storage unavailable");
@@ -50,9 +83,9 @@ export default function Workspace() {
     });
   }, []);
   useEffect(() => {
-    if (saved === "Loading") return;
+    if (saved === "Loading" || saved === "Storage unavailable") return;
     try {
-      localStorage.setItem("podium-v1", JSON.stringify(frame));
+      localStorage.setItem("podium-v2", JSON.stringify(frame));
     } catch {
       queueMicrotask(() => save("Storage unavailable"));
     }
@@ -67,19 +100,71 @@ export default function Workspace() {
     future([]);
     set({ deck, index });
   }
-  function edit(change: Partial<Slide>) {
-    commit({
-      ...deck,
-      slides: slides.map((s, i) => (i === index ? { ...s, ...change } : s)),
+  const [snap, setSnap] = useState(true);
+  const picker = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const current = useRef(frame);
+  useLayoutEffect(() => {
+    current.current = frame;
+  }, [frame]);
+  async function upload(file: File) {
+    setUploading(true);
+    setUploadError("");
+    try {
+      const element = await importImage(file);
+      if (frame !== current.current)
+        throw Error(
+          "Slide changed during upload. Please choose the image again.",
+        );
+      edit({ type: "upload", slideId: slide.id, element });
+      choose(element.id);
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : "Image upload failed.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+  function edit(...commands: Edit[]) {
+    commit(applyEdits(deck, commands));
+  }
+  function add(kind: "text" | "shape") {
+    const id = crypto.randomUUID();
+    const box = { x: 60, y: 35 + (slide.elements.length % 6) * 6, width: 30 };
+    edit({
+      type: "add",
+      slideId: slide.id,
+      element:
+        kind === "text"
+          ? {
+              id,
+              kind,
+              box,
+              role: "text",
+              text: "New text",
+              font: "Manrope",
+              color: "#111936",
+              size: 3,
+            }
+          : { id, kind, box, height: 12, color: "#3159fb" },
     });
   }
   function insert(item: Slide) {
     const next = [...slides];
+    choose(id);
     next.splice(index + 1, 0, item);
     commit({ ...deck, slides: next }, index + 1);
   }
   function go(index: number) {
-    set({ ...frame, index });
+    set({
+      ...frame,
+      index: navigate(slides, frame.index, {
+        type: "go",
+        slideId: slides[index].id,
+      }),
+    });
   }
   function undo() {
     if (before.length) {
@@ -171,7 +256,7 @@ export default function Workspace() {
           <div className="rail">
             {slides.map((s, i) => (
               <button
-                key={i}
+                key={s.id}
                 className={"thumb " + (index === i ? "selected" : "")}
                 onClick={() => go(i)}
               >
@@ -200,7 +285,13 @@ export default function Workspace() {
             <i />
             <button
               title="Change artwork"
-              onClick={() => edit({ art: (slide.art + 1) % 4 })}
+              onClick={() =>
+                edit({
+                  type: "art",
+                  slideId: slide.id,
+                  art: (slide.art + 1) % 4,
+                })
+              }
             >
               <Palette />
               <span>Design</span>
@@ -208,7 +299,7 @@ export default function Workspace() {
             <button
               title="Duplicate slide"
               disabled={slides.length >= 20}
-              onClick={() => insert({ ...slide })}
+              onClick={() => insert({ ...slide, id: crypto.randomUUID() })}
             >
               <Copy />
             </button>
@@ -247,9 +338,224 @@ export default function Workspace() {
               <Maximize2 />
             </button>
           </div>
-          <div className="desk">
+          <div className="formatbar" role="toolbar" aria-label="Element tools">
+            <button
+              disabled={slide.elements.length >= 32}
+              onClick={() => add("text")}
+              title="Add text"
+            >
+              <Type />
+              Text
+            </button>
+            <button
+              disabled={slide.elements.length >= 32}
+              onClick={() => add("shape")}
+              title="Add rectangle"
+            >
+              <Square />
+              Shape
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              aria-label="Upload image"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (file) void upload(file);
+              }}
+            />
+            <button
+              disabled={uploading || slide.elements.length >= 32}
+              title="Add image"
+              onClick={() => picker.current?.click()}
+            >
+              <ImagePlus />
+              {uploading ? "Saving…" : "Image"}
+            </button>
+            <button
+              title="Snap to guides (hold Alt to bypass)"
+              aria-pressed={snap}
+              onClick={() => setSnap(!snap)}
+            >
+              <Magnet />
+            </button>
+            {active ? (
+              <>
+                <i />
+                {active.kind === "text" && (
+                  <>
+                    <select
+                      aria-label="Font family"
+                      value={active.font}
+                      onChange={(e) =>
+                        edit({
+                          type: "font",
+                          slideId: slide.id,
+                          elementId: active.id,
+                          font: e.target.value as keyof typeof fonts,
+                        })
+                      }
+                    >
+                      {Object.keys(fonts).map((f) => (
+                        <option key={f}>{f}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Font size in percent of slide width"
+                      value={active.size ?? ""}
+                      onChange={(e) =>
+                        edit({
+                          type: "size",
+                          slideId: slide.id,
+                          elementId: active.id,
+                          size: Number(e.target.value) || null,
+                        })
+                      }
+                    >
+                      <option value="">Auto</option>
+                      {Array.from(
+                        new Set(
+                          [
+                            1.5,
+                            2,
+                            2.5,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8,
+                            9,
+                            10,
+                            active.size,
+                          ].filter((n) => n !== null),
+                        ),
+                      ).map((n) => (
+                        <option key={n} value={n}>
+                          {n}%
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+                {active.kind === "image" ? (
+                  <select
+                    aria-label="Image fit"
+                    value={active.fit}
+                    onChange={(e) =>
+                      edit({
+                        type: "fit",
+                        slideId: slide.id,
+                        elementId: active.id,
+                        fit: e.target.value === "cover" ? "cover" : "contain",
+                      })
+                    }
+                  >
+                    <option value="contain">Fit image</option>
+                    <option value="cover">Fill frame</option>
+                  </select>
+                ) : (
+                  <input
+                    aria-label="Element color"
+                    type="color"
+                    value={active.color}
+                    onChange={(e) =>
+                      edit({
+                        type: "color",
+                        slideId: slide.id,
+                        elementId: active.id,
+                        color: e.target.value,
+                      })
+                    }
+                  />
+                )}
+                <button
+                  title="Bring to front"
+                  onClick={() =>
+                    edit({
+                      type: "layer",
+                      front: true,
+                      slideId: slide.id,
+                      elementId: active.id,
+                    })
+                  }
+                >
+                  <BringToFront />
+                </button>
+                <button
+                  title="Send to back"
+                  onClick={() =>
+                    edit({
+                      type: "layer",
+                      front: false,
+                      slideId: slide.id,
+                      elementId: active.id,
+                    })
+                  }
+                >
+                  <SendToBack />
+                </button>
+                <button
+                  title="Delete element"
+                  onClick={() =>
+                    edit({
+                      type: "remove",
+                      slideId: slide.id,
+                      elementId: active.id,
+                    })
+                  }
+                >
+                  <Trash2 />
+                </button>
+              </>
+            ) : part ? (
+              <>
+                <i />
+                <small>
+                  {part === "artwork" ? "Slide artwork" : "Slide number"}
+                </small>
+                <button
+                  onClick={() =>
+                    edit({
+                      type: "templatePart",
+                      slideId: slide.id,
+                      part,
+                      frame: null,
+                    })
+                  }
+                >
+                  Reset position & size
+                </button>
+              </>
+            ) : (
+              <small>Select an element to format</small>
+            )}
+          </div>
+          {uploadError && (
+            <button role="alert" onClick={() => setUploadError("")}>
+              {uploadError} ×
+            </button>
+          )}
+          <div
+            className="desk"
+            onPointerDown={(e) => {
+              if (!(e.target as HTMLElement).closest("[data-element]"))
+                select(null);
+            }}
+          >
             <div className="paper">
-              <Canvas slide={slide} index={index} edit={edit} />
+              <Canvas
+                slide={slide}
+                index={index}
+                key={slide.id}
+                snap={snap}
+                edit={edit}
+                select={choose}
+                active={selectedId}
+              />
             </div>
           </div>
           <div className="notes">
@@ -265,7 +571,13 @@ export default function Workspace() {
                 maxLength={1500}
                 value={slide.notes}
                 placeholder="Add speaker notes…"
-                onChange={(e) => edit({ notes: e.target.value })}
+                onChange={(e) =>
+                  edit({
+                    type: "notes",
+                    slideId: slide.id,
+                    notes: e.target.value,
+                  })
+                }
               />
             )}
           </div>
@@ -273,7 +585,15 @@ export default function Workspace() {
         <Assistant
           {...frame}
           close={() => toggle(false)}
-          apply={(deck) => commit(deck, 0)}
+          apply={(next) =>
+            commit(
+              next,
+              Math.max(
+                0,
+                next.slides.findIndex((s) => s.id === slide.id),
+              ),
+            )
+          }
           practice={() => {
             reportBack("");
             present("practice");
@@ -294,7 +614,7 @@ export default function Workspace() {
       )}
       <div className="print">
         {slides.map((s, i) => (
-          <Canvas key={i} index={i} slide={s} />
+          <Canvas key={s.id} index={i} slide={s} />
         ))}
       </div>
     </>

@@ -246,7 +246,7 @@ nav {
 }
 .wave {
   position: absolute;
-  inset: 0 0 0 45%;
+  inset: 0;
   background-size: cover;
   background-position: left center;
   mask-image: linear-gradient(90deg, transparent, #000 32%);
@@ -633,4 +633,177 @@ footer small {
   .toolbar button {
     padding: 5px;
   }
+}
+.formatbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 18px;
+  overflow-x: auto;
+  flex: none;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  color: #454d60;
+  white-space: nowrap;
+}
+.formatbar small {
+  color: var(--muted);
+  margin-left: 8px;
+}
+.formatbar select {
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+}
+.formatbar input {
+  min-width: 24px;
+  width: 24px;
+  cursor: pointer;
+}
+.canvas [data-element] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.canvas .active-element {
+  outline: 1px solid var(--blue);
+  outline-offset: 3px;
+}
+.canvas .active-element textarea {
+  outline: none;
+}
+.shape[role="button"] {
+  cursor: pointer;
+}
+@media (max-width: 550px) {
+  .formatbar {
+    padding: 4px;
+    gap: 2px;
+  }
+  .formatbar button {
+    padding: 5px;
+  }
+  .formatbar button:nth-child(-n + 3) svg {
+    display: none;
+  }
+}
+.move-element,
+.move-element:hover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--blue);
+  color: white;
+  cursor: move;
+  touch-action: none;
+  padding: 4px;
+  transform: translateY(-100%);
+  z-index: 1;
+}
+.formatbar button[aria-pressed="true"] {
+  background: #edf1ff;
+  color: var(--blue);
+}
+.formatbar input[type="color"] {
+  border-radius: 5px;
+  overflow: hidden;
+}
+.paper [data-element],
+.paper textarea {
+  touch-action: none;
+}
+.paper [data-element] {
+  cursor: move;
+}
+.paper .active-element {
+  outline-offset: 0;
+}
+.canvas .resize,
+.canvas .resize:hover {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  background: white;
+  border: 1.5px solid var(--blue);
+  border-radius: 3px;
+  z-index: 5;
+  touch-action: none;
+}
+.canvas .resize:after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.canvas .move-element {
+  right: 12px;
+  z-index: 6;
+}
+.canvas .snap {
+  position: absolute;
+  background: #df369d;
+  pointer-events: none;
+  z-index: 40;
+}
+.snap.vertical {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.snap.horizontal {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.canvas .folio {
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+.slide-text {
+  display: block;
+  white-space: pre-wrap;
+  width: 100%;
+  min-width: 0;
+  min-height: 1lh;
+}
+.canvas .free-text {
+  line-height: 1.3;
+}
+.canvas .active-element textarea:focus {
+  outline: none;
+}
+.canvas .label textarea,
+.canvas .label .slide-text {
+  flex: 1;
+}
+@media (pointer: coarse) {
+  .canvas .resize {
+    width: 14px;
+    height: 14px;
+  }
+}
+.canvas [data-element] {
+  position: relative;
+}
+
+.canvas .copy {
+  pointer-events: none;
+}
+.canvas .copy [data-element] {
+  pointer-events: auto;
+}
+.canvas .copy .resize,
+.canvas .copy .move-element {
+  pointer-events: auto;
+}
+.thumb .copy [data-element] {
+  pointer-events: none;
+}
+.canvas .label:before {
+  pointer-events: none;
 }
