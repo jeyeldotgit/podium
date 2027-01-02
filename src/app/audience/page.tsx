@@ -59,6 +59,7 @@ export default function Audience() {
           void document.documentElement.requestFullscreen?.().catch(() => {});
       }}
     >
+      <audio aria-hidden="true" />
       {frame?.slide && (
         <div>
           <Canvas

@@ -831,7 +831,7 @@ dialog.presenter {
   max-width: none;
   max-height: none;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   justify-items: stretch;
   align-content: stretch;
   font-size: 14px;
@@ -1092,8 +1092,48 @@ dialog.presenter {
     max-height: 220px;
   }
 }
+.voice-bar {
+  padding: 9px 24px;
+  background: #191d2b;
+  border-bottom: 1px solid var(--line-live);
+  color: #c1c9df;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.voice-state {
+  font-weight: 750;
+  color: white;
+  gap: 7px;
+}
+.voice-on {
+  color: #68ebbd;
+}
+.voice-help {
+  flex: 1 1 225px;
+  line-height: 1.45;
+}
+.presenter .voice-bar button {
+  padding: 7px 11px;
+}
+@media (max-width: 850px) {
+  .voice-bar {
+    padding: 10px;
+    gap: 7px;
+  }
+  .voice-bar .spacer {
+    display: none;
+  }
+}
 .canvas .live-highlight {
   outline: 0.35cqw solid #ffac0f;
   outline-offset: 0.65cqw;
   border-radius: 0.4cqw;
+}
+.voice-bar .tool-trace {
+  color: #bccaff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(100%, 32vw);
+  font-size: 11px;
 }

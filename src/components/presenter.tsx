@@ -13,6 +13,7 @@ import {
 import { navigate, titleOf, type Deck } from "@/lib/deck";
 import { audienceFrame, openAudience } from "@/lib/live";
 import { Canvas } from "./slide";
+import VoiceControls from "./voice-controls";
 import CoPresenter from "./copresenter";
 
 type Props = {
@@ -184,6 +185,20 @@ export default function Presenter({
           End
         </button>
       </div>
+      {blank ? (
+        <div className="voice-bar">
+          Voice off while the audience screen is blank.
+        </div>
+      ) : (
+        <VoiceControls
+          slides={slides}
+          index={index}
+          seconds={seconds}
+          go={go}
+          highlight={setHighlight}
+          audience={connected ? audience : null}
+        />
+      )}
       <div className="live-layout">
         <div className="live-primary">
           <div className="live-current">
