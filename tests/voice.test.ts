@@ -134,3 +134,61 @@ test("server negotiates SDP without exposing credentials or enabling automatic r
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "test-sdp");
 });
+
+import { liveMemory } from "../src/agent/live-memory";
+
+test("recent presenter items and private answers inform planning only", () => {
+  const memory = liveMemory(),
+    ctx = context();
+  const first = createTurn("earlier", memory);
+  first.request(ctx);
+  first.apply(ctx, [
+    {
+      name: "sendPrivateSuggestion",
+      type: "function_call",
+      arguments: '{"message":"secret code"}',
+      call_id: "private",
+    },
+  ]);
+  ctx.index = 2;
+  const next = createTurn("current", memory);
+  const request = next.request(ctx);
+  assert.deepEqual(request.input.at(-1), {
+    type: "item_reference",
+    id: "current",
+  });
+  assert.match(JSON.stringify(request.input), /secret code/);
+  assert.deepEqual(request.input, next.request(ctx).input);
+  assert.doesNotMatch(
+    JSON.stringify(explanation(ctx.slides[2], task, memory.covered(3))),
+    /secret code|earlier/,
+  );
+  memory.clear();
+  assert.deepEqual(memory.history(), []);
+});
+test("history is session scoped and bounded to four recent presenter references", () => {
+  const m = liveMemory();
+  for (let i = 0; i < 15; i++) createTurn("turn" + i, m).request(context());
+  const refs = m.history().filter((i) => "id" in i);
+  assert.deepEqual(
+    refs.map((i) => i.id),
+    ["turn11", "turn12", "turn13", "turn14"],
+  );
+  assert.deepEqual(liveMemory().history(), []);
+});
+test("playback completion records only public excerpts for the same slide", () => {
+  const m = liveMemory(),
+    ctx = context();
+  m.speaking(ctx);
+  m.finish();
+  m.finish("late transcript");
+  assert.match(JSON.stringify(m.history()), /interrupted/);
+  assert.deepEqual(m.covered(1), []);
+  m.speaking(ctx);
+  m.finish("already explained");
+  assert.deepEqual(m.covered(1), ["already explained"]);
+  assert.deepEqual(m.covered(2), []);
+  assert.doesNotMatch(JSON.stringify(m.history()), /late transcript/);
+  m.clear();
+  assert.deepEqual(m.covered(1), []);
+});
