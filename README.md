@@ -24,7 +24,16 @@ Fill in OPENAI_API_KEY in .env.local, then restart Next.js. OPENAI_MODEL default
 
 The browser sends the deck with notes, attached text and up to eight messages on each assistant request. Rehearse adds the current report with a transcript excerpt. The chat, attachment and report live in memory.
 
-The mode selects a single bounded model call in src/lib/agent.ts. Zod checks input and typed output. Learn and Rehearse only return text. Create returns a proposal that cannot write directly to user state. A changed deck invalidates a pending proposal. Source text is treated as untrusted context. Review claims and citations before presenting.
+## Agent structure
+
+The assistant route validates requests and calls `src/agent/run.ts` once per turn. The runner owns model selection, timeouts, retries and output limits.
+
+- `instructions.ts` combines the shared system prompt with Learn, Create or Rehearse instructions.
+- `context.ts` puts the current slide number, deck, source text and rehearsal report before the chat history. Attachments are passed directly without retrieval.
+- `schemas.ts` validates requests and structured responses.
+- `contracts.ts` shares modes and chat types with the UI without importing the model SDK.
+
+Zod checks input and typed output. Learn and Rehearse only return text. Create returns a proposal that cannot write directly to user state. A changed deck invalidates a pending proposal. Source text is treated as untrusted context. Review claims and citations before presenting.
 
 Keep the Cloud preview private. API routes use a shared 15 requests/minute process budget and request size checks. Add authentication, per-user quotas and durable storage before a public deployment.
 

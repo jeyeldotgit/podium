@@ -1,4 +1,5 @@
-import { requestSchema, runAgent } from "@/lib/agent";
+import { requestSchema } from "@/agent/schemas";
+import { runAgent } from "@/agent/run";
 import { guard } from "@/lib/guard";
 export async function POST(req: Request) {
   const error = guard(req, "application/json", 600000);

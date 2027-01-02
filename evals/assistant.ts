@@ -1,6 +1,7 @@
 import { evaluate, Laminar } from "@lmnr-ai/lmnr";
-import { runAgent } from "../src/lib/agent";
-import { sample, modes, type Mode, type Reply } from "../src/lib/deck";
+import { runAgent } from "../src/agent/run";
+import { sample } from "../src/lib/deck";
+import { modes, type Mode, type Reply } from "../src/agent/contracts";
 if (!process.env.LMNR_PROJECT_API_KEY || !process.env.OPENAI_API_KEY)
   throw Error("Set both Laminar and OpenAI keys before evaluating.");
 Laminar.initialize({ projectApiKey: process.env.LMNR_PROJECT_API_KEY });

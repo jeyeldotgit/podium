@@ -16,13 +16,8 @@ import {
   FileText,
 } from "lucide-react";
 import Markdown from "react-markdown";
-import {
-  modes,
-  type Mode,
-  type Message,
-  type Deck,
-  type Reply,
-} from "@/lib/deck";
+import { modes, type Mode, type Message, type Reply } from "@/agent/contracts";
+import type { Deck } from "@/lib/deck";
 import { extract } from "@/lib/source";
 
 const prompts = {
