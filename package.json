@@ -11,7 +11,8 @@
     "eval": "tsx --env-file-if-exists=.env.local evals/assistant.ts",
     "test": "tsx --test tests/*.test.ts",
     "smoke": "node scripts/smoke.mjs",
-    "eval:voice": "node --env-file-if-exists=.env.local --import tsx scripts/voice-eval.mjs"
+    "eval:voice": "node --env-file-if-exists=.env.local --import tsx scripts/voice-eval.mjs",
+    "eval:memory": "node --env-file-if-exists=.env.local --import tsx scripts/memory-eval.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
